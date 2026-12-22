@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>元旦晚会 · 座位抽奖</title>
+<style>
+:root{
+  --gold:#ffe08a;
+  --gold-2:#f8c24a;
+  --gold-deep:#b9781a;
+  --gold-pale:#fff3cf;
+  --red:#8f1212;
+  --red-deep:#3b0505;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",sans-serif;
+  color:var(--gold-pale);
+  background:
+    radial-gradient(1100px 700px at 12% -5%, rgba(196,30,30,.55), transparent 62%),
+    radial-gradient(1000px 700px at 90% 105%, rgba(160,22,22,.5), transparent 60%),
+    linear-gradient(155deg,#2b0404 0%,#140101 52%,#200202 100%);
+  overflow:hidden;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+body::before{
+  content:"";position:fixed;left:0;right:0;top:0;height:5px;z-index:5;
+  background:linear-gradient(90deg,transparent,#f8c24a 18%,#fff3cf 50%,#f8c24a 82%,transparent);
+  opacity:.9;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 82% 16%, rgba(255,215,106,.10) 0 150px, transparent 151px),
+    radial-gradient(circle at 82% 16%, transparent 0 200px, rgba(255,215,106,.07) 201px 203px, transparent 204px);
+}
+.app{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;
+  padding:clamp(14px,2vh,26px) clamp(20px,3vw,48px) clamp(12px,1.8vh,22px);gap:clamp(10px,1.6vh,18px)}
+header{text-align:center;flex:0 0 auto}
+.brand{font-size:clamp(12px,1.4vw,18px);letter-spacing:.55em;color:var(--gold-2);opacity:.9;margin-bottom:2px}
+h1{font-size:clamp(22px,3vw,40px);letter-spacing:.12em;font-weight:800;color:var(--gold-pale);
+  text-shadow:0 0 26px rgba(248,194,74,.35)}
+.rule{margin-top:6px;font-size:clamp(12px,1.15vw,16px);color:#e8b76a;opacity:.85}
+main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,24vw,380px);
+  gap:clamp(14px,1.6vw,24px)}
+.board{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(10px,1.8vh,22px);
+  border-radius:28px;
+  background:linear-gradient(180deg,rgba(120,14,14,.62),rgba(40,4,4,.72));
+  border:1px solid rgba(248,194,74,.42);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45), 0 0 40px rgba(248,194,74,.08);
+  padding:clamp(14px,2vh,26px);
+  overflow:hidden;
+}
+.board::before,.board::after{content:"";position:absolute;width:64px;height:64px;
+  border:2px solid rgba(248,194,74,.55);pointer-events:none}
+.board::before{left:14px;top:14px;border-right:none;border-bottom:none;border-top-left-radius:14px}
+.board::after{right:14px;bottom:14px;border-left:none;border-top:none;border-bottom-right-radius:14px}
+.phase{font-size:clamp(15px,1.5vw,22px);letter-spacing:.18em;color:var(--gold-2);
+  padding:6px 22px;border-radius:999px;border:1px solid rgba(248,194,74,.45);background:rgba(0,0,0,.22)}
+.result{display:flex;align-items:baseline;justify-content:center;gap:clamp(6px,1vw,18px);
+  line-height:1.05;white-space:nowrap}
+.result .dim{font-size:clamp(26px,4.2vw,72px);color:#f2c67b;font-weight:700}
+.result .num{
+  font-size:clamp(70px,10.5vw,190px);font-weight:900;
+  font-family:"Arial Black","Microsoft YaHei",sans-serif;
+  background:linear-gradient(180deg,#fff6d8 0%,#ffd76a 45%,#f2a91e 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(248,194,74,.4));
+  min-width:.6em;text-align:center;
+}
+.result .dot{font-size:clamp(40px,6vw,110px);color:var(--gold-2);font-weight:900}
+.result.rolling .num{filter:drop-shadow(0 0 26px rgba(255,230,150,.85))}
+.result.done .num{filter:drop-shadow(0 0 30px rgba(255,214,100,.75))}
+.pools{font-size:clamp(13px,1.25vw,18px);color:#e2ae63;letter-spacing:.06em}
+.main-btn{
+  appearance:none;border:none;cursor:pointer;font-family:inherit;font-weight:900;letter-spacing:.08em;
+  font-size:clamp(20px,2.4vw,34px);color:#5c0b0b;
+  padding:clamp(14px,1.8vh,20px) clamp(40px,6vw,90px);border-radius:999px;
+  background:linear-gradient(180deg,#fff1c2 0%,#ffd76a 42%,#f0a51b 100%);
+  box-shadow:0 10px 30px rgba(240,165,27,.35), inset 0 2px 0 rgba(255,255,255,.7),
+    0 0 0 3px rgba(255,224,138,.25);
+  transition:transform .12s ease, filter .12s ease;
+}
+.main-btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.main-btn:active{transform:translateY(1px) scale(.99)}
+.main-btn:focus-visible{outline:3px solid #fff3cf;outline-offset:4px}
+.tips{font-size:clamp(12px,1.05vw,15px);color:#d9a45e;opacity:.9}
+kbd{font-family:inherit;padding:2px 8px;border-radius:6px;border:1px solid rgba(248,194,74,.55);
+  background:rgba(0,0,0,.3);color:var(--gold)}
+.history{
+  display:flex;flex-direction:column;min-height:0;border-radius:24px;
+  padding:clamp(12px,1.5vh,18px);
+  background:linear-gradient(180deg,rgba(60,8,8,.78),rgba(28,3,3,.82));
+  border:1px solid rgba(248,194,74,.32);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.4);
+}
+.history h2{font-size:clamp(16px,1.5vw,22px);letter-spacing:.1em;color:var(--gold);
+  display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;
+  border-bottom:1px solid rgba(248,194,74,.25)}
+.history h2 span{font-size:.8em;color:#ffe9b0;background:rgba(248,194,74,.18);
+  border:1px solid rgba(248,194,74,.4);border-radius:999px;padding:1px 12px}
+.hist-list{list-style:none;margin-top:10px;overflow-y:auto;flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.hist-list::-webkit-scrollbar{width:6px}
+.hist-list::-webkit-scrollbar-thumb{background:rgba(248,194,74,.4);border-radius:99px}
+.hist-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;
+  background:rgba(255,215,106,.07);border:1px solid rgba(248,194,74,.22)}
+.hist-item .idx{font-size:12px;color:#d9a45e;min-width:2.2em}
+.hist-item .val{font-size:clamp(15px,1.35vw,20px);font-weight:800;color:var(--gold-pale);letter-spacing:.04em}
+.hist-item.latest{background:rgba(255,215,106,.16);border-color:rgba(248,194,74,.6);
+  box-shadow:0 0 16px rgba(248,194,74,.18)}
+.hist-empty{margin:auto;text-align:center;color:#b98748;font-size:14px}
+.toolbar{flex:0 0 auto;display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(8px,1vw,14px)}
+.toolbar button{
+  appearance:none;cursor:pointer;font-family:inherit;font-size:clamp(13px,1.15vw,16px);
+  font-weight:700;letter-spacing:.06em;color:#ffe9b0;padding:10px 20px;border-radius:12px;
+  background:rgba(248,194,74,.1);border:1px solid rgba(248,194,74,.45);
+  transition:background .12s ease, transform .12s ease;
+}
+.toolbar button:hover{background:rgba(248,194,74,.22);transform:translateY(-1px)}
+.toolbar button:active{transform:translateY(1px)}
+.toolbar button.danger{color:#ffb4a8;border-color:rgba(255,120,100,.5);background:rgba(255,90,70,.1)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:20;
+  padding:10px 22px;border-radius:999px;background:rgba(20,2,2,.92);
+  border:1px solid rgba(248,194,74,.55);color:var(--gold-pale);font-size:15px;
+  opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:820px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh}
+  main{grid-template-columns:1fr}
+  .history{max-height:220px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">瑞 羊 启 新 岁</div>
+    <h1>元旦晚会 · 座位抽奖</h1>
+    <div class="rule">1~14 排 · 每排 1~25 号 · 先抽排，再抽该排座位</div>
+  </header>
+  <main>
+    <section class="board">
+      <div class="phase" id="phaseLabel">阶段一 · 抽排</div>
+      <div class="result" id="result">
+        <span class="dim">第</span><span class="num" id="rowNum">?</span><span class="dim">排</span>
+        <span class="dot">·</span>
+        <span class="num" id="seatNum">?</span><span class="dim">号</span>
+      </div>
+      <div class="pools" id="poolInfo">剩余可抽：14 / 14 排</div>
+      <button class="main-btn" id="mainBtn" type="button">开始抽排（空格）</button>
+      <div class="tips">按 <kbd>空格</kbd> 或点击按钮：开始滚动，再按一次停止</div>
+    </section>
+    <aside class="history">
+      <h2>历史记录 <span id="histCount">0</span></h2>
+      <ol class="hist-list" id="histList"></ol>
+      <div class="hist-empty" id="histEmpty">还没有抽奖记录</div>
+    </aside>
+  </main>
+  <footer class="toolbar">
+    <button id="resetRoundBtn" type="button">重置本轮</button>
+    <button id="restartAllBtn" type="button">重新开始全部</button>
+    <button id="copyBtn" type="button">复制记录</button>
+    <button id="exportBtn" type="button">导出记录</button>
+    <button id="clearBtn" type="button" class="danger">清空记录</button>
+    <button id="fullBtn" type="button">全屏</button>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  "use strict";
+  const ROWS = 14, SEATS = 25;
+  const $ = id => document.getElementById(id);
+  const rowNumEl = $('rowNum'), seatNumEl = $('seatNum'), resultEl = $('result'),
+        phaseEl = $('phaseLabel'), poolEl = $('poolInfo'), mainBtn = $('mainBtn'),
+        histList = $('histList'), histCount = $('histCount'), histEmpty = $('histEmpty'),
+        toastEl = $('toast');
+  let used = {};            // 排号 -> Set(已抽座位号)
+  const history = [];       // {row, seat}
+  let phase = 'row';        // 'row' 抽排 | 'seat' 抽座位
+  let rolling = false;
+  let rollingStage = null;
+  let currentRow = null;
+  let shownRow = null, shownSeat = null;
+  let lastShown = null;
+  let timer = null;
+  let lastActionAt = 0;
+
+  const rnd = arr => arr[(Math.random() * arr.length) | 0];
+  function rowPool(){
+    const out = [];
+    for (let r = 1; r <= ROWS; r++) if ((used[r] ? used[r].size : 0) < SEATS) out.push(r);
+    return out;
+  }
+  function seatPool(row){
+    const out = [];
+    for (let s = 1; s <= SEATS; s++) if (!used[row] || !used[row].has(s)) out.push(s);
+    return out;
+  }
+
+  let toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+  }
+
+  function render(){
+    if (rolling) {
+      phaseEl.textContent = rollingStage === 'row' ? '正在抽排…' : `正在抽第 ${currentRow} 排座位…`;
+    } else if (phase === 'row' && shownSeat != null) {
+      phaseEl.textContent = '抽奖结果 · 可继续抽下一排';
+    } else if (phase === 'row') {
+      phaseEl.textContent = '阶段一 · 抽排';
+    } else {
+      phaseEl.textContent = `阶段二 · 抽第 ${currentRow} 排座位`;
+    }
+    rowNumEl.textContent = shownRow != null ? shownRow : '?';
+    seatNumEl.textContent = shownSeat != null ? shownSeat : '?';
+    resultEl.classList.toggle('rolling', rolling);
+    resultEl.classList.toggle('done', !rolling && shownSeat != null);
+    if (phase === 'row') {
+      poolEl.textContent = `剩余可抽：${rowPool().length} / ${ROWS} 排`;
+    } else {
+      poolEl.textContent = `第 ${currentRow} 排剩余：${seatPool(currentRow).length} / ${SEATS} 座`;
+    }
+    mainBtn.textContent = rolling ? '停止抽奖（空格）'
+      : phase === 'row' ? '开始抽排（空格）' : '开始抽座位（空格）';
+    renderHistory();
+  }
+
+  function renderHistory(){
+    histCount.textContent = history.length;
+    histList.innerHTML = '';
+    histEmpty.style.display = history.length ? 'none' : '';
+    for (let i = history.length - 1; i >= 0; i--) {
+      const h = history[i];
+      const li = document.createElement('li');
+      li.className = 'hist-item' + (i === history.length - 1 ? ' latest' : '');
+      const idx = document.createElement('span');
+      idx.className = 'idx';
+      idx.textContent = '#' + (i + 1);
+      const val = document.createElement('span');
+      val.className = 'val';
+      val.textContent = `第 ${h.row} 排 · ${h.seat} 号`;
+      li.appendChild(idx);
+      li.appendChild(val);
+      histList.appendChild(li);
+    }
+  }
+  function stopTimer(){
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function startRoll(){
+    if (phase === 'row' && rowPool().length === 0) {
+      toast('全部 14 排已抽满，请点击「重新开始全部」');
+      return;
+    }
+    if (phase === 'seat' && seatPool(currentRow).length === 0) {
+      toast('该排座位已抽满，请点击「重置本轮」后重新抽排');
+      return;
+    }
+    rolling = true;
+    rollingStage = phase;
+    lastShown = null;
+    if (phase === 'row') { shownRow = null; shownSeat = null; }
+    else { shownRow = currentRow; shownSeat = null; }
+    stopTimer();
+    timer = setInterval(() => {
+      const p = rollingStage === 'row' ? rowPool() : seatPool(currentRow);
+      if (!p.length) return;
+      lastShown = rnd(p);
+      if (rollingStage === 'row') shownRow = lastShown;
+      else shownSeat = lastShown;
+      render();
+    }, 55);
+    render();
+  }
+
+  function stopRoll(){
+    stopTimer();
+    const stage = rollingStage;
+    rolling = false;
+    rollingStage = null;
+    if (stage === 'row') {
+      const p = rowPool();
+      const r = (lastShown != null && p.indexOf(lastShown) >= 0) ? lastShown : rnd(p);
+      currentRow = r;
+      shownRow = r;
+      shownSeat = null;
+      phase = 'seat';
+    } else {
+      const p = seatPool(currentRow);
+      const s = (lastShown != null && p.indexOf(lastShown) >= 0) ? lastShown : rnd(p);
+      if (!used[currentRow]) used[currentRow] = new Set();
+      used[currentRow].add(s);
+      history.push({ row: currentRow, seat: s });
+      shownRow = currentRow;
+      shownSeat = s;
+      currentRow = null;
+      phase = 'row';
+    }
+    lastShown = null;
+    render();
+  }
+
+  function trigger(){
+    const now = performance.now();
+    if (now - lastActionAt < 220) return;   // 防误触：两次触发至少间隔 220ms
+    lastActionAt = now;
+    if (rolling) stopRoll(); else startRoll();
+  }
+
+  function doFullReset(){
+    stopTimer();
+    used = {};
+    history.length = 0;
+    rolling = false;
+    rollingStage = null;
+    phase = 'row';
+    currentRow = null;
+    shownRow = null;
+    shownSeat = null;
+    lastShown = null;
+    render();
+  }
+
+  function resetRound(){
+    stopTimer();
+    rolling = false;
+    rollingStage = null;
+    phase = 'row';
+    currentRow = null;
+    shownRow = null;
+    shownSeat = null;
+    lastShown = null;
+    render();
+    toast('已重置本轮（已抽记录保留）');
+  }
+
+  function recordText(){
+    return history.map((h, i) => `${i + 1}. 第 ${h.row} 排 · ${h.seat} 号`).join('\r\n');
+  }
+
+  function fallbackCopy(text, done){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); }
+    catch (err) { toast('复制失败，请手动选择记录复制'); }
+    ta.remove();
+  }
+
+  function copyRecords(){
+    if (!history.length) { toast('暂无记录'); return; }
+    const text = recordText();
+    const done = () => toast(`已复制 ${history.length} 条记录`);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function exportRecords(){
+    if (!history.length) { toast('暂无记录'); return; }
+    const pad = n => String(n).padStart(2, '0');
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+    const blob = new Blob(['\ufeff元旦晚会座位抽奖记录\r\n' + recordText() + '\r\n'],
+      { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `座位抽奖记录_${stamp}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('已导出记录');
+  }
+
+  function toggleFullscreen(){
+    if (!document.fullscreenElement) {
+      const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      if (p && p.catch) p.catch(() => toast('请按 F11 进入全屏'));
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen();
+    }
+  }
+
+  mainBtn.addEventListener('click', e => { e.currentTarget.blur(); trigger(); });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      trigger();
+    }
+  });
+  $('resetRoundBtn').addEventListener('click', e => { e.currentTarget.blur(); resetRound(); });
+  $('restartAllBtn').addEventListener('click', e => {
+    e.currentTarget.blur();
+    if (history.length && !confirm('确定清空全部记录并重新开始吗？')) return;
+    doFullReset();
+    toast('已重新开始全部');
+  });
+  $('clearBtn').addEventListener('click', e => {
+    e.currentTarget.blur();
+    if (!history.length) { toast('暂无记录'); return; }
+    if (!confirm('确定清空历史记录并释放全部已抽座位吗？')) return;
+    doFullReset();
+    toast('记录已清空');
+  });
+  $('copyBtn').addEventListener('click', e => { e.currentTarget.blur(); copyRecords(); });
+  $('exportBtn').addEventListener('click', e => { e.currentTarget.blur(); exportRecords(); });
+  $('fullBtn').addEventListener('click', e => { e.currentTarget.blur(); toggleFullscreen(); });
+  document.addEventListener('fullscreenchange', () => {
+    $('fullBtn').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
